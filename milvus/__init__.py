@@ -7,8 +7,7 @@ import pathlib
 import shutil
 import os
 import sys
-from importlib_resources import files
-from distutils.dir_util import copy_tree
+from importlib.resources import files
 import platform
 
 CONFIG_PATH = '/var/bin/e-milvus/configs/'
@@ -27,7 +26,7 @@ def init():
     except Exception:
         pass
     # Prepare directories and configuration files
-    config = str(files('milvus.configs').joinpath(CONFIG_NAME))
+    config = str(files('milvus').joinpath('configs', CONFIG_NAME))
     pathlib.Path(CONFIG_PATH).mkdir(parents=True, exist_ok=True)
     pathlib.Path(LIB_PATH).mkdir(parents=True, exist_ok=True)
     pathlib.Path(LOG_PATH).mkdir(parents=True, exist_ok=True)
@@ -37,13 +36,13 @@ def init():
         print("# Creating Milvus config for the first time under: " + CONFIG_PATH +
             CONFIG_NAME)
         shutil.copy2(config, CONFIG_PATH)
-    copy_tree(pathlib.Path(__file__).parent / 'lib', LIB_PATH)
-    copy_tree(pathlib.Path(__file__).parent / 'examples', EG_PATH)
+    shutil.copytree(pathlib.Path(__file__).parent / 'lib', LIB_PATH, dirs_exist_ok=True)
+    shutil.copytree(pathlib.Path(__file__).parent / 'examples', EG_PATH, dirs_exist_ok=True)
 
     # Automatically inject variables
     osType = platform.system()
     if osType == 'Linux':
-        milvusDL = str(files('milvus.bin').joinpath('embd-milvus.so'))
+        milvusDL = str(files('milvus').joinpath('bin', 'embd-milvus.so'))
         linuxLdPreload = os.getenv('LD_PRELOAD')
         if linuxLdPreload == None:
             os.environ['LD_PRELOAD'] = milvusDL
@@ -68,7 +67,7 @@ def init():
 def checkEnvs():
     osType = platform.system()
     if osType == 'Linux':
-        milvusDL = str(files('milvus.bin').joinpath('embd-milvus.so'))
+        milvusDL = str(files('milvus').joinpath('bin', 'embd-milvus.so'))
         linuxLdPreload = os.getenv('LD_PRELOAD')
         if linuxLdPreload == None or (milvusDL not in linuxLdPreload):
             return False
@@ -86,7 +85,7 @@ def before():
     print('please do the following if you haven not already done so:')
     print('1. install required dependencies: bash ' + LIB_PATH + 'install_deps.sh')
     if osType == 'Linux':
-        print('2. export LD_PRELOAD=' + str(files('milvus.bin').joinpath('embd-milvus.so')))
+        print('2. export LD_PRELOAD=' + str(files('milvus').joinpath('bin', 'embd-milvus.so')))
         print('3. export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/lib:/usr/local/lib:' + LIB_PATH)
     elif osType == 'Darwin':
         print('2. export DYLD_FALLBACK_LIBRARY_PATH=DYLD_FALLBACK_LIBRARY_PATH:/usr/lib:/usr/local/lib:' + LIB_PATH)
@@ -103,7 +102,7 @@ def start():
     if not (library is None):
         print("Milvus already started")
         return
-    milvusDL = files('milvus.bin').joinpath('embd-milvus.so')
+    milvusDL = files('milvus').joinpath('bin', 'embd-milvus.so')
     isExist = os.path.exists(milvusDL)
     if not isExist:
         print("The program cannot be started, please refer to the documentation to complete the installation of dependencies")
